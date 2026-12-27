@@ -17,7 +17,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/res"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$ANDROID_JAR" --manifest AndroidManifest.xml \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 11 --version-name 1.3.3 "$OUT/res.zip"
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 12 --version-name 1.3.4 "$OUT/res.zip"
 find src -name '*.java' > "$OUT/sources.txt"
 javac -encoding UTF-8 -source 8 -target 8 -cp "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt"
 "$BT/d8" --lib "$ANDROID_JAR" --min-api 26 --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
@@ -30,10 +30,10 @@ if [ ! -f debug.keystore ]; then
     -dname "CN=Android Debug,O=Vape Pro,C=IT"
 fi
 "$BT/apksigner" sign --ks debug.keystore --ks-pass pass:android --key-pass pass:android \
-  --out "$OUT/Vape-Tool-Fabio.apk" "$OUT/aligned.apk"
-"$BT/apksigner" verify --verbose "$OUT/Vape-Tool-Fabio.apk"
-"$BT/aapt2" dump badging "$OUT/Vape-Tool-Fabio.apk"
+  --out "$OUT/Vape-Pro.apk" "$OUT/aligned.apk"
+"$BT/apksigner" verify --verbose "$OUT/Vape-Pro.apk"
+"$BT/aapt2" dump badging "$OUT/Vape-Pro.apk"
 mkdir -p ~/workspace/your_files
-cp "$OUT/Vape-Tool-Fabio.apk" ~/workspace/your_files/Vape-Tool-Fabio.apk
-ls -lh ~/workspace/your_files/Vape-Tool-Fabio.apk
-sha256sum ~/workspace/your_files/Vape-Tool-Fabio.apk
+cp "$OUT/Vape-Pro.apk" ~/workspace/your_files/Vape-Pro.apk
+ls -lh ~/workspace/your_files/Vape-Pro.apk
+sha256sum ~/workspace/your_files/Vape-Pro.apk

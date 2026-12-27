@@ -2,6 +2,10 @@
 
 Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
 
+## [1.3.4] — 2026-12-27
+- Rinominata ovunque in **Vape Pro**, anche nel pacchetto interno
+  (`it.fabiomatacena.vapepro`). App ancora in fase di test.
+
 ## [1.3.3] — 2026-12-27
 - Footer: "Powered by Fabio Matacena e Fabio De Leo" a sinistra e versione
   software a destra (letta da versionName, si aggiorna da sola).

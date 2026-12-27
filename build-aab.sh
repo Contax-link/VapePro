@@ -34,8 +34,8 @@ BT="$ANDROID_SDK/build-tools/android-14"
 ANDROID_JAR="$ANDROID_SDK/platforms/android-34/android.jar"
 export PATH="$JAVA_HOME/bin:$PATH"
 
-VERSION_CODE="${VERSION_CODE:-11}"
-VERSION_NAME="${VERSION_NAME:-1.3.3}"
+VERSION_CODE="${VERSION_CODE:-12}"
+VERSION_NAME="${VERSION_NAME:-1.3.4}"
 # Play richiede un targetSdk recente: alzare quando serve e ritestare.
 TARGET_SDK="${TARGET_SDK:-34}"
 

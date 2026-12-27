@@ -1,4 +1,4 @@
-import it.fabiomatacena.vapetool.Calc;
+import it.fabiomatacena.vapepro.Calc;
 public class TestCalc {
     static void check(String name, boolean ok) {
         System.out.println((ok ? "OK  " : "FAIL") + " " + name);

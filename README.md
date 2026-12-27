@@ -10,8 +10,8 @@ telefono.
 senza nessun permesso** — nemmeno internet. Design, testi e illustrazioni
 originali.
 
-- **Versione:** 1.3.3 (versionCode 11)
-- **Package:** `it.fabiomatacena.vapetool`
+- **Versione:** 1.3.4 (versionCode 12)
+- **Package:** `it.fabiomatacena.vapepro`
 - **Android:** 8.0+ (minSdk 26, targetSdk 34)
 - **Powered by Fabio Matacena e Fabio De Leo**
 
@@ -113,4 +113,4 @@ licenza spetta a Fabio prima della pubblicazione del repository.
 
 ## Autori
 
-**Powered by Fabio Matacena e Fabio De Leo** · v1.3.3
+**Powered by Fabio Matacena e Fabio De Leo** · v1.3.4
