@@ -12,7 +12,7 @@ senza internet.** Permessi Android richiesti, solo questi due:
 `RECEIVE_BOOT_COMPLETED` (riprogrammare l'avviso dopo un riavvio del
 telefono). Design, testi e illustrazioni originali.
 
-- **Versione:** 1.4.2 (versionCode 15)
+- **Versione:** 1.4.3 (versionCode 16)
 - **Package:** `it.fabiomatacena.vapepro`
 - **Android:** 8.0+ (minSdk 26, targetSdk 34)
 - **Powered by Fabio Matacena e Fabio De Leo**
@@ -105,7 +105,7 @@ Inventario**, più tasto
 ## Installazione (APK)
 
 Scarica l'APK `Vape-Pro-vX.Y.Z.apk` (nome sempre con la versione, es.
-`Vape-Pro-v1.4.2.apk`) dalle Release del repository (quando pubblicate) oppure
+`Vape-Pro-v1.4.3.apk`) dalle Release del repository (quando pubblicate) oppure
 compilalo (sotto), poi aprilo sul telefono. Installando sopra una versione
 precedente le ricette restano. Fuori dal Play Store, Android/Play Protect
 può mostrare un avviso per le app installate manualmente.
@@ -147,4 +147,4 @@ licenza spetta a Fabio prima della pubblicazione del repository.
 
 ## Autori
 
-**Powered by Fabio Matacena e Fabio De Leo** · v1.4.2
+**Powered by Fabio Matacena e Fabio De Leo** · v1.4.3

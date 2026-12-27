@@ -2,6 +2,11 @@
 
 Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
 
+## [1.4.3] — 2026-12-27
+- Pulsante elimina con icona cestino 🗑, più grande e intuitivo, in
+  Inventario, Matura e Ricette (prima il testo "Elimina" poteva risultare
+  troncato). Conferma di eliminazione invariata.
+
 ## [1.4.2] — 2026-12-27
 - **Backup e ripristino completo**: esporta/condividi JSON
   `Vape-Pro-backup-AAAA-MM-GG.json` (ricette, diario, maturazioni,

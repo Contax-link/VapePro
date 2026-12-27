@@ -241,7 +241,7 @@ public class MainActivity extends Activity {
             if (vn != null && !vn.isEmpty()) return vn;
         } catch (Exception ignored) {
         }
-        return "1.4.2";
+        return "1.4.3";
     }
 
     private void showSection(int idx) {
@@ -893,7 +893,7 @@ public class MainActivity extends Activity {
                     refreshSteep();
                 } catch (Exception ignored) {}
             });
-            Button delete = smallButton("Elimina");
+            Button delete = deleteButton();
             delete.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Eliminare il liquido?")
                     .setMessage("“" + o.optString("name", "Liquido") + "” verrà cancellato.")
@@ -1074,7 +1074,7 @@ public class MainActivity extends Activity {
             plus1.setOnClickListener(v -> changeInventoryQty(idx, 1));
             Button plus = smallButton("+" + (int) step);
             plus.setOnClickListener(v -> changeInventoryQty(idx, step));
-            Button delete = smallButton("Elimina");
+            Button delete = deleteButton();
             delete.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Eliminare l'articolo?")
                     .setMessage("“" + o.optString("name", "Articolo") + "” verrà cancellato.")
@@ -1346,7 +1346,7 @@ public class MainActivity extends Activity {
                 showSection(0);
                 Toast.makeText(this, "Ricetta caricata in Liquido.", Toast.LENGTH_SHORT).show();
             });
-            Button delete = smallButton("Elimina");
+            Button delete = deleteButton();
             delete.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Eliminare la ricetta?")
                     .setMessage("“" + o.optString("name", "Ricetta") + "” verrà cancellata da questo telefono.")
@@ -2192,6 +2192,17 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = dp(10);
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private Button deleteButton() {
+        Button b = smallButton("🗑");
+        b.setTextSize(20);
+        b.setContentDescription("Elimina");
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+        lp.width = dp(58);
         b.setLayoutParams(lp);
         return b;
     }
