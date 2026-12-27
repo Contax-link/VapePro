@@ -2,6 +2,18 @@
 
 Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
 
+## [1.4.2] — 2026-12-27
+- **Backup e ripristino completo**: esporta/condividi JSON
+  `Vape-Pro-backup-AAAA-MM-GG.json` (ricette, diario, maturazioni,
+  inventario, impostazioni) via file picker/share Android; importa con
+  anteprima conteggi, scelta Unisci (dedupe) / Sostituisci (conferma),
+  validazione file ed errore chiaro se non valido; notifiche maturazione
+  riprogrammate dopo il ripristino. Nessun permesso storage/internet.
+- **Condivisione ricetta**: testo leggibile completo da Liquido o da
+  ricetta salvata (share Android/WhatsApp) e importazione da testo
+  incollato con parser del formato condiviso. QR rimandato (libreria +
+  permesso camera per la scansione).
+
 ## [1.4.1] — 2026-12-27
 - **Inventario in PDF**: tasto "Esporta PDF inventario" (stampa / salva
   come PDF, tabella A4 con stato sotto soglia/scaduto) e "Condividi PDF

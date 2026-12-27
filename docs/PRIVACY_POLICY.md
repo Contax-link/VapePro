@@ -19,8 +19,10 @@ dopo un riavvio del telefono. Le notifiche sono generate in locale.
 
 Ricette, diario, maturazioni e inventario che l'utente sceglie di
 salvare restano **solo sul suo telefono**, nella memoria privata dell'app.
-Non vengono inviati a server né a terzi. Il PDF inventario viene generato
-sul dispositivo e condiviso/stampato solo su azione dell'utente.
+Non vengono inviati a server né a terzi. PDF inventario, backup JSON e
+testo ricetta condivisa vengono generati sul dispositivo e
+condivisi/salvati solo su azione esplicita dell'utente, verso la
+destinazione che sceglie lui.
 Disinstallando l'app, i dati vengono eliminati.
 
 ## Terze parti

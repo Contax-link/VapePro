@@ -50,6 +50,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.io.IOException;
 import java.util.Locale;
 
@@ -236,7 +241,7 @@ public class MainActivity extends Activity {
             if (vn != null && !vn.isEmpty()) return vn;
         } catch (Exception ignored) {
         }
-        return "1.4.1";
+        return "1.4.2";
     }
 
     private void showSection(int idx) {
@@ -291,6 +296,8 @@ public class MainActivity extends Activity {
         liquidResult = result(s);
         Button save = button(s, "💾  SALVA COME RICETTA");
         save.setOnClickListener(v -> askSaveRecipe());
+        Button share = button(s, "📤  CONDIVIDI RICETTA (TESTO)");
+        share.setOnClickListener(v -> shareCurrentRecipe());
         return s;
     }
 
@@ -1232,7 +1239,19 @@ public class MainActivity extends Activity {
     // ---------------- Ricette ----------------
     private LinearLayout buildRecipesSection(LinearLayout root) {
         LinearLayout s = card(root, "📒  Ricette salvate");
-        s.addView(text("Solo su questo telefono.", 13, MUTED, false));
+        s.addView(text("Solo su questo telefono. Condividi una ricetta con un amico "
+                + "in testo (WhatsApp ecc.): lui la incolla qui con Importa da testo.", 13, MUTED, false));
+        Button importText = button(s, "📥  IMPORTA RICETTA DA TESTO INCOLLATO");
+        importText.setOnClickListener(v -> askImportRecipeText());
+        s.addView(subHead("Backup completo (ricette, diario, maturazioni, inventario)"));
+        s.addView(text("Esporta un file JSON da conservare o passare a un altro telefono. "
+                + "Nessun cloud, nessun permesso storage: scegli tu dove salvarlo.", 13, MUTED, false));
+        Button exp = button(s, "💾  ESPORTA BACKUP (FILE JSON)");
+        exp.setOnClickListener(v -> exportBackupFile());
+        Button expShare = button(s, "📤  CONDIVIDI BACKUP");
+        expShare.setOnClickListener(v -> shareBackup());
+        Button imp = button(s, "⬆  IMPORTA / RIPRISTINA BACKUP");
+        imp.setOnClickListener(v -> importBackupFile());
         recipesBox = new LinearLayout(this);
         recipesBox.setOrientation(LinearLayout.VERTICAL);
         s.addView(recipesBox);
@@ -1339,10 +1358,294 @@ public class MainActivity extends Activity {
                     })
                     .setNegativeButton("Annulla", null)
                     .show());
+            Button share = smallButton("Condividi");
+            share.setOnClickListener(v -> shareRecipeText(recipeDataFromJson(o)));
             buttons.addView(open);
+            buttons.addView(share);
             buttons.addView(delete);
             row.addView(buttons);
             recipesBox.addView(row);
+        }
+    }
+
+
+    // ---------------- Condivisione ricetta ----------------
+    private DataTools.RecipeData currentRecipeData(String name) {
+        DataTools.RecipeData r = new DataTools.RecipeData();
+        r.name = name;
+        r.total = total.getText().toString();
+        r.targetNic = targetNic.getText().toString();
+        r.baseNic = baseNic.getText().toString();
+        r.pg = pg.getText().toString();
+        r.basePg = basePg.getText().toString();
+        for (int i = 0; i < 3; i++) {
+            r.aromaName[i] = aromaName[i].getText().toString();
+            r.aromaPct[i] = aromaPct[i].getText().toString();
+            r.aromaPg[i] = aromaPgF[i].getText().toString();
+        }
+        return r;
+    }
+    private DataTools.RecipeData recipeDataFromJson(JSONObject o) {
+        DataTools.RecipeData r = new DataTools.RecipeData();
+        r.name = o.optString("name", "Ricetta");
+        r.total = o.optString("total", "");
+        r.targetNic = o.optString("targetNic", "");
+        r.baseNic = o.optString("baseNic", "");
+        r.pg = o.optString("pg", "");
+        r.basePg = o.optString("basePg", "100");
+        if (o.has("aromaPct0")) {
+            for (int i = 0; i < 3; i++) {
+                r.aromaName[i] = o.optString("aromaName" + i, "");
+                r.aromaPct[i] = o.optString("aromaPct" + i, "0");
+                r.aromaPg[i] = o.optString("aromaPg" + i, "100");
+            }
+        } else {
+            r.aromaName[0] = "Aroma";
+            r.aromaPct[0] = o.optString("aroma", "0");
+            r.aromaPg[0] = o.optString("aromaPg", "100");
+        }
+        return r;
+    }
+    private void shareCurrentRecipe() {
+        calculateLiquid();
+        if (lastLiquidText.isEmpty()) {
+            Toast.makeText(this, "Prima correggi i valori del liquido.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        EditText name = new EditText(this);
+        name.setHint("Nome ricetta da condividere");
+        new AlertDialog.Builder(this)
+                .setTitle("Condividi ricetta")
+                .setView(name)
+                .setPositiveButton("Condividi", (d, w) -> {
+                    String n = name.getText().toString().trim();
+                    shareRecipeText(currentRecipeData(n.isEmpty() ? "Ricetta" : n));
+                })
+                .setNegativeButton("Annulla", null).show();
+    }
+    private void shareRecipeText(DataTools.RecipeData r) {
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_SUBJECT, "Vape Pro - Ricetta: " + r.name);
+        i.putExtra(Intent.EXTRA_TEXT, DataTools.recipeShareText(r));
+        startActivity(Intent.createChooser(i, "Condividi ricetta"));
+    }
+    private void askImportRecipeText() {
+        EditText input = new EditText(this);
+        input.setHint("Incolla qui la ricetta condivisa da Vape Pro");
+        input.setMinLines(6);
+        input.setGravity(Gravity.TOP);
+        // Precompila dagli appunti se c'è testo (nessun permesso speciale)
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence cs = cm.getPrimaryClip().getItemAt(0).coerceToText(this);
+                if (cs != null && cs.toString().contains("Vape Pro")) input.setText(cs.toString());
+            }
+        } catch (Exception ignored) {}
+        new AlertDialog.Builder(this)
+                .setTitle("Importa ricetta da testo")
+                .setView(input)
+                .setPositiveButton("Importa e salva", (d, w) -> {
+                    try {
+                        DataTools.RecipeData r = DataTools.parseRecipeText(input.getText().toString());
+                        JSONArray arr = loadRecipes();
+                        arr.put(recipeJson(r));
+                        saveRecipes(arr);
+                        refreshRecipes();
+                        Toast.makeText(this, "Ricetta “" + r.name + "” importata e salvata.",
+                                Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("Annulla", null).show();
+    }
+    private JSONObject recipeJson(DataTools.RecipeData r) throws Exception {
+        JSONObject o = new JSONObject();
+        o.put("name", r.name);
+        o.put("total", r.total); o.put("targetNic", r.targetNic);
+        o.put("baseNic", r.baseNic); o.put("pg", r.pg); o.put("basePg", r.basePg);
+        o.put("aroma", r.aromaPct[0]); o.put("aromaPg", r.aromaPg[0]);
+        for (int i = 0; i < 3; i++) {
+            o.put("aromaName" + i, r.aromaName[i]);
+            o.put("aromaPct" + i, r.aromaPct[i]);
+            o.put("aromaPg" + i, r.aromaPg[i]);
+        }
+        o.put("result", DataTools.recipeShareText(r));
+        return o;
+    }
+
+    // ---------------- Backup completo JSON ----------------
+    private static final int REQ_EXPORT_BACKUP = 51;
+    private static final int REQ_IMPORT_BACKUP = 52;
+
+    private String backupFileName() {
+        java.time.LocalDate d = java.time.LocalDate.now();
+        return String.format(Locale.ROOT, "Vape-Pro-backup-%04d-%02d-%02d.json",
+                d.getYear(), d.getMonthValue(), d.getDayOfMonth());
+    }
+    private Map<String, Object> backupMap() throws Exception {
+        // Salva prima lo stato corrente del diario dai campi a schermo
+        calculateDiary();
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("app", "Vape Pro");
+        m.put("type", "backup");
+        m.put("formatVersion", 1);
+        m.put("appVersion", appVersion());
+        m.put("exportedAt", todayStr());
+        m.put("recipes", DataTools.parseJson(loadRecipes().toString()));
+        m.put("steeping", DataTools.parseJson(loadList("maturazione", "lista").toString()));
+        m.put("inventory", DataTools.parseJson(loadList("inventario", "lista").toString()));
+        Map<String, Object> diary = new LinkedHashMap<>();
+        SharedPreferences p = getSharedPreferences("diario", MODE_PRIVATE);
+        for (String k : new String[]{"start", "cigs", "pack", "ml", "spend", "coil"})
+            if (p.contains(k)) diary.put(k, p.getString(k, ""));
+        m.put("diary", diary);
+        Map<String, Object> settings = new LinkedHashMap<>();
+        settings.put("notificationsAllowed", SteepReceiver.notificationsAllowed(this));
+        m.put("settings", settings);
+        return m;
+    }
+    private String backupJson() throws Exception {
+        return DataTools.stringifyJson(backupMap()) + "\n";
+    }
+    private void exportBackupFile() {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/json");
+        i.putExtra(Intent.EXTRA_TITLE, backupFileName());
+        try { startActivityForResult(i, REQ_EXPORT_BACKUP); }
+        catch (Exception e) { shareBackup(); }
+    }
+    private void shareBackup() {
+        try {
+            String name = backupFileName();
+            File f = new File(getCacheDir(), name);
+            FileOutputStream out = new FileOutputStream(f);
+            out.write(backupJson().getBytes(StandardCharsets.UTF_8));
+            out.close();
+            Uri uri = Uri.parse("content://" + PdfShareProvider.AUTHORITY + "/" + name);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/json");
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.putExtra(Intent.EXTRA_SUBJECT, "Vape Pro - Backup " + todayStr());
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, "Condividi backup Vape Pro"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Backup non riuscito: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+    private void importBackupFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        i.putExtra(Intent.EXTRA_MIME_TYPES,
+                new String[]{"application/json", "text/plain", "application/octet-stream"});
+        try { startActivityForResult(i, REQ_IMPORT_BACKUP); }
+        catch (Exception e) {
+            Toast.makeText(this, "Selettore file non disponibile.", Toast.LENGTH_LONG).show();
+        }
+    }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQ_EXPORT_BACKUP) {
+            try {
+                FileOutputStream out = (FileOutputStream)
+                        getContentResolver().openOutputStream(uri, "wt");
+                if (out == null) throw new IOException("File non scrivibile.");
+                out.write(backupJson().getBytes(StandardCharsets.UTF_8));
+                out.close();
+                Toast.makeText(this, "Backup salvato: " + backupFileName(), Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Salvataggio backup non riuscito: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
+            }
+        } else if (requestCode == REQ_IMPORT_BACKUP) {
+            try {
+                InputStream in = getContentResolver().openInputStream(uri);
+                if (in == null) throw new IOException("File non leggibile.");
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) {
+                    bos.write(buf, 0, n);
+                    if (bos.size() > 5 * 1024 * 1024)
+                        throw new IOException("File troppo grande per un backup Vape Pro.");
+                }
+                in.close();
+                Map<String, Object> backup = DataTools.validateBackup(
+                        new String(bos.toByteArray(), StandardCharsets.UTF_8));
+                confirmRestore(backup);
+            } catch (IllegalArgumentException e) {
+                Toast.makeText(this, e.getMessage(), Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Importazione non riuscita: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+    private void confirmRestore(final Map<String, Object> backup) {
+        new AlertDialog.Builder(this)
+                .setTitle("Ripristinare il backup?")
+                .setMessage(DataTools.backupSummary(backup)
+                        + "\n\nUnisci: aggiunge senza duplicare, tiene i tuoi dati attuali."
+                        + "\nSostituisci: cancella i dati attuali e mette solo quelli del backup.")
+                .setPositiveButton("Unisci (consigliato)", (d, w) -> applyRestore(backup, true))
+                .setNegativeButton("Annulla", null)
+                .setNeutralButton("Sostituisci", (d, w) -> new AlertDialog.Builder(this)
+                        .setTitle("Sostituire tutto?")
+                        .setMessage("Ricette, diario, maturazioni e inventario attuali "
+                                + "verranno sostituiti da quelli del backup. Continuare?")
+                        .setPositiveButton("Sì, sostituisci", (d2, w2) -> applyRestore(backup, false))
+                        .setNegativeButton("Annulla", null).show())
+                .show();
+    }
+    @SuppressWarnings("unchecked")
+    private void applyRestore(Map<String, Object> backup, boolean merge) {
+        try {
+            java.util.List<Object> recipes = (java.util.List<Object>) backup.get("recipes");
+            java.util.List<Object> steep = (java.util.List<Object>) backup.get("steeping");
+            java.util.List<Object> inv = (java.util.List<Object>) backup.get("inventory");
+            if (merge) {
+                recipes = DataTools.mergeLists(
+                        (java.util.List<Object>) DataTools.parseJson(loadRecipes().toString()), recipes);
+                steep = DataTools.mergeLists(
+                        (java.util.List<Object>) DataTools.parseJson(loadList("maturazione", "lista").toString()), steep);
+                inv = DataTools.mergeLists(
+                        (java.util.List<Object>) DataTools.parseJson(loadList("inventario", "lista").toString()), inv);
+            }
+            saveRecipes(new JSONArray(DataTools.stringifyJson(recipes)));
+            saveList("maturazione", "lista", new JSONArray(DataTools.stringifyJson(steep)));
+            saveList("inventario", "lista", new JSONArray(DataTools.stringifyJson(inv)));
+            Map<String, Object> diary = (Map<String, Object>) backup.get("diary");
+            if (diary != null && (!merge || !diary.isEmpty())) {
+                SharedPreferences.Editor e = getSharedPreferences("diario", MODE_PRIVATE).edit();
+                if (!merge) e.clear();
+                for (String k : new String[]{"start", "cigs", "pack", "ml", "spend", "coil"})
+                    if (diary.get(k) != null) e.putString(k, String.valueOf(diary.get(k)));
+                e.apply();
+                SharedPreferences p = getSharedPreferences("diario", MODE_PRIVATE);
+                diaryStart.setText(p.getString("start", todayStr()));
+                diaryCigs.setText(p.getString("cigs", "20"));
+                diaryPack.setText(p.getString("pack", "6"));
+                diaryMl.setText(p.getString("ml", "5"));
+                diarySpend.setText(p.getString("spend", "0"));
+                diaryCoil.setText(p.getString("coil", todayStr()));
+            }
+            // Riprogramma le notifiche maturazione sui dati ripristinati
+            SteepReceiver.ensureChannel(this);
+            SteepReceiver.scheduleAll(this);
+            refreshRecipes();
+            refreshSteep();
+            refreshInventory();
+            calculateDiary();
+            Toast.makeText(this, merge ? "Backup unito ai tuoi dati ✓"
+                    : "Backup ripristinato ✓", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Ripristino non riuscito: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 

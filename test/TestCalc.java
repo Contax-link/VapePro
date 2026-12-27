@@ -1,4 +1,6 @@
 import it.fabiomatacena.vapepro.Calc;
+import it.fabiomatacena.vapepro.DataTools;
+import java.util.*;
 public class TestCalc {
     static void check(String name, boolean ok) {
         System.out.println((ok ? "OK  " : "FAIL") + " " + name);
@@ -167,6 +169,85 @@ public class TestCalc {
         check("niente notifica se gia pronto", !Calc.steepShouldNotify(mix, 14, false, trig + 1000, 60));
         check("giorni +1 sposta trigger 24h",
                 Calc.steepTriggerMillis(mix, 15, 60) - trig == 86400000L);
+
+        // --- Backup JSON roundtrip / merge / validazione (v1.4.2) ---
+        Map<String,Object> bk = new LinkedHashMap<>();
+        bk.put("app","Vape Pro"); bk.put("type","backup"); bk.put("formatVersion",1);
+        bk.put("appVersion","1.4.2"); bk.put("exportedAt","27/12/2026");
+        List<Object> recs = new ArrayList<>();
+        Map<String,Object> rec1 = new LinkedHashMap<>();
+        rec1.put("name","Fragola \"speciale\""); rec1.put("total","100"); rec1.put("qty",2.5);
+        rec1.put("tasted",Boolean.FALSE);
+        recs.add(rec1);
+        bk.put("recipes",recs);
+        bk.put("steeping",new ArrayList<>());
+        List<Object> inv = new ArrayList<>();
+        Map<String,Object> inv1 = new LinkedHashMap<>();
+        inv1.put("name","Base 18"); inv1.put("qty",50.0);
+        inv.add(inv1);
+        bk.put("inventory",inv);
+        Map<String,Object> diary = new LinkedHashMap<>();
+        diary.put("start","01/12/2026"); diary.put("cigs","20");
+        bk.put("diary",diary);
+        String bkJson = DataTools.stringifyJson(bk);
+        Map<String,Object> bk2 = DataTools.validateBackup(bkJson);
+        check("backup roundtrip ricette", ((List<?>)bk2.get("recipes")).size()==1);
+        check("backup roundtrip nome con virgolette",
+            ((Map<?,?>)((List<?>)bk2.get("recipes")).get(0)).get("name").equals("Fragola \"speciale\""));
+        check("backup summary conteggi", DataTools.backupSummary(bk2).contains("Ricette: 1")
+            && DataTools.backupSummary(bk2).contains("Articoli inventario: 1"));
+        // merge: duplicato identico non raddoppia, nuovo si aggiunge
+        List<Object> existing = new ArrayList<>(recs);
+        List<Object> imported = new ArrayList<>();
+        imported.add(DataTools.parseJson(DataTools.stringifyJson(rec1)));
+        Map<String,Object> rec2 = new LinkedHashMap<>(rec1); rec2.put("name","Vaniglia");
+        imported.add(rec2);
+        List<Object> merged = DataTools.mergeLists(existing, imported);
+        check("backup merge dedupe", merged.size()==2);
+        check("backup merge vuoto", DataTools.mergeLists(new ArrayList<>(), imported).size()==2);
+        boolean badBk=false;
+        try { DataTools.validateBackup("{\"app\":\"Altro\"}"); }
+        catch (IllegalArgumentException e) { badBk=e.getMessage().contains("non è un backup"); }
+        check("backup file estraneo rifiutato", badBk);
+        boolean badJson=false;
+        try { DataTools.validateBackup("non json {"); }
+        catch (IllegalArgumentException e) { badJson=e.getMessage().contains("non valido"); }
+        check("backup json rotto rifiutato", badJson);
+        boolean incomplete=false;
+        try { DataTools.validateBackup("{\"app\":\"Vape Pro\",\"type\":\"backup\",\"formatVersion\":1,\"recipes\":[]}"); }
+        catch (IllegalArgumentException e) { incomplete=e.getMessage().contains("incompleto"); }
+        check("backup incompleto rifiutato", incomplete);
+
+        // --- Condivisione ricetta: testo -> parser roundtrip ---
+        DataTools.RecipeData rd = new DataTools.RecipeData();
+        rd.name="Fragola crema"; rd.total="100"; rd.targetNic="3"; rd.baseNic="18";
+        rd.pg="50"; rd.basePg="100";
+        rd.aromaName[0]="Fragola"; rd.aromaPct[0]="10"; rd.aromaPg[0]="100";
+        rd.aromaName[1]="Crema"; rd.aromaPct[1]="2,5"; rd.aromaPg[1]="100";
+        String shared = DataTools.recipeShareText(rd);
+        System.out.println(shared);
+        check("condivisione contiene ingredienti ml", shared.contains("Base nicotina: 16,7 ml")
+            && shared.contains("Fragola: 10 ml") && shared.contains("PG/VG: 50/50")
+            && shared.contains("Powered by Fabio Matacena e Fabio De Leo"));
+        DataTools.RecipeData parsed = DataTools.parseRecipeText(
+            "Ciao, prova questa!\n"+shared+"\nFammi sapere");
+        check("parser ricetta nome", parsed.name.equals("Fragola crema"));
+        check("parser ricetta valori", parsed.total.equals("100") && parsed.targetNic.equals("3")
+            && parsed.baseNic.equals("18") && parsed.basePg.equals("100") && parsed.pg.equals("50"));
+        check("parser ricetta aromi", parsed.aromaName[0].equals("Fragola")
+            && parsed.aromaPct[0].equals("10") && parsed.aromaName[1].equals("Crema")
+            && parsed.aromaPct[1].replace(',','.').equals("2.5"));
+        check("parser ricetta rigenera uguale",
+            DataTools.recipeShareText(parsed).equals(shared));
+        boolean badRecipe=false;
+        try { DataTools.parseRecipeText("ciao come va"); }
+        catch (IllegalArgumentException e) { badRecipe=e.getMessage().contains("non riconosciuta"); }
+        check("parser testo estraneo rifiutato", badRecipe);
+        boolean impossible=false;
+        try { DataTools.parseRecipeText(shared.replace("Nicotina liquido finito: 3",
+                "Nicotina liquido finito: 20")); }
+        catch (IllegalArgumentException e) { impossible=e.getMessage().contains("non valida"); }
+        check("parser ricetta impossibile rifiutata", impossible);
         System.out.println("TUTTI I TEST SUPERATI");
     }
 }

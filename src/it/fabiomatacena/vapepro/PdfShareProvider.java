@@ -12,7 +12,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 /**
- * Condivide solo il PDF inventario generato in cache, in sola lettura e
+ * Condivide solo PDF inventario e backup JSON generati in cache, in sola lettura e
  * solo con permesso temporaneo concesso dall'Intent di condivisione.
  * Nessun permesso storage richiesto.
  */
@@ -20,8 +20,13 @@ public class PdfShareProvider extends ContentProvider {
     static final String FILE_NAME = "Vape-Pro-Inventario.pdf";
     static final String AUTHORITY = "it.fabiomatacena.vapepro.pdf";
 
-    private File pdfFile() {
-        return new File(getContext().getCacheDir(), FILE_NAME);
+    private File pdfFile() { return fileFor(null); }
+    private File fileFor(Uri uri) {
+        String name = uri == null ? FILE_NAME : uri.getLastPathSegment();
+        if (name == null || !(name.equals(FILE_NAME)
+                || (name.startsWith("Vape-Pro-backup-") && name.endsWith(".json"))))
+            name = FILE_NAME;
+        return new File(getContext().getCacheDir(), name);
     }
 
     @Override public boolean onCreate() { return true; }
@@ -29,8 +34,8 @@ public class PdfShareProvider extends ContentProvider {
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode)
             throws FileNotFoundException {
         if (!"r".equals(mode)) throw new FileNotFoundException("Sola lettura");
-        File f = pdfFile();
-        if (!f.exists()) throw new FileNotFoundException(FILE_NAME);
+        File f = fileFor(uri);
+        if (!f.exists()) throw new FileNotFoundException(f.getName());
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
@@ -38,12 +43,15 @@ public class PdfShareProvider extends ContentProvider {
                                   String[] selectionArgs, String sortOrder) {
         MatrixCursor c = new MatrixCursor(
                 new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
-        File f = pdfFile();
-        c.addRow(new Object[]{FILE_NAME, f.exists() ? f.length() : 0L});
+        File f = fileFor(uri);
+        c.addRow(new Object[]{f.getName(), f.exists() ? f.length() : 0L});
         return c;
     }
 
-    @Override public String getType(Uri uri) { return "application/pdf"; }
+    @Override public String getType(Uri uri) {
+        String n = uri == null ? "" : String.valueOf(uri.getLastPathSegment());
+        return n.endsWith(".json") ? "application/json" : "application/pdf";
+    }
     @Override public Uri insert(Uri uri, ContentValues values) { return null; }
     @Override public int delete(Uri uri, String s, String[] a) { return 0; }
     @Override public int update(Uri uri, ContentValues v, String s, String[] a) { return 0; }

@@ -33,7 +33,10 @@ autonomia e puff stimati.
 STRUMENTI — Miscelazione a peso, longfill/shot, diluizione nicotina,
 convertitore AWG/mm e calcolatrice a tema svapo.
 
-RICETTE — Salva le tue ricette sul telefono e riaprile quando vuoi.
+RICETTE — Salva le tue ricette sul telefono, condividile in testo con
+un amico e importa quelle che ti mandano. Backup completo in JSON
+(ricette, diario, maturazioni, inventario) per cambiare telefono
+senza perdere nulla.
 
 DIARIO E RISPARMIO — Giorni senza sigarette, sigarette evitate, quanto
 hai risparmiato e quando hai cambiato la coil l'ultima volta.

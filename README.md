@@ -12,7 +12,7 @@ senza internet.** Permessi Android richiesti, solo questi due:
 `RECEIVE_BOOT_COMPLETED` (riprogrammare l'avviso dopo un riavvio del
 telefono). Design, testi e illustrazioni originali.
 
-- **Versione:** 1.4.1 (versionCode 14)
+- **Versione:** 1.4.2 (versionCode 15)
 - **Package:** `it.fabiomatacena.vapepro`
 - **Android:** 8.0+ (minSdk 26, targetSdk 34)
 - **Powered by Fabio Matacena e Fabio De Leo**
@@ -67,6 +67,17 @@ Inventario**, più tasto
 ### 📒 Ricette
 - Salva, riapri ed elimina ricette in locale (solo sul telefono).
   Compatibili con le versioni precedenti.
+- **Condividi ricetta** (da Liquido o da una ricetta salvata): testo
+  leggibile completo (nome, ml, nicotina, PG/VG, aromi %, ingredienti in
+  ml) da mandare a un amico via WhatsApp ecc.; **Importa da testo** lo
+  re-incolla e lo salva tra le ricette. QR rimandato: richiederebbe una
+  libreria di generazione/scansione (e permesso camera per leggerlo).
+- **Backup completo**: esporta/condividi un file JSON
+  (`Vape-Pro-backup-AAAA-MM-GG.json`) con ricette, diario, maturazioni,
+  inventario e impostazioni; importa con anteprima conteggi e scelta
+  **Unisci** (senza duplicati) o **Sostituisci** (con conferma).
+  Validazione del file, notifiche maturazione riprogrammate dopo il
+  ripristino. Nessun permesso storage/internet: file picker di Android.
 
 ### 📈 Diario svapo e risparmio
 - Data inizio senza sigarette, sigarette/giorno di prima, costo pacchetto,
@@ -94,7 +105,7 @@ Inventario**, più tasto
 ## Installazione (APK)
 
 Scarica l'APK `Vape-Pro-vX.Y.Z.apk` (nome sempre con la versione, es.
-`Vape-Pro-v1.4.1.apk`) dalle Release del repository (quando pubblicate) oppure
+`Vape-Pro-v1.4.2.apk`) dalle Release del repository (quando pubblicate) oppure
 compilalo (sotto), poi aprilo sul telefono. Installando sopra una versione
 precedente le ricette restano. Fuori dal Play Store, Android/Play Protect
 può mostrare un avviso per le app installate manualmente.
@@ -119,7 +130,7 @@ Test dei calcoli: `test/TestCalc.java`.
 ## Struttura
 
 ```
-src/            sorgente Java (MainActivity, Calc, SteepReceiver, PdfShareProvider)
+src/            sorgente Java (MainActivity, Calc, DataTools, SteepReceiver, PdfShareProvider)
 res/            risorse Android e icone
 tools/          generazione icona
 test/           test desktop dei calcoli
@@ -136,4 +147,4 @@ licenza spetta a Fabio prima della pubblicazione del repository.
 
 ## Autori
 
-**Powered by Fabio Matacena e Fabio De Leo** · v1.4.1
+**Powered by Fabio Matacena e Fabio De Leo** · v1.4.2

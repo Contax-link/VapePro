@@ -58,7 +58,7 @@ Play prima di pagare/annunciare.
 ## Passi consigliati
 
 1. Repository GitHub (pubblica o privata: decide Fabio) con questo codice.
-2. Release GitHub v1.4.1 con APK `Vape-Pro-v1.4.1.apk` allegato per i tester.
+2. Release GitHub v1.4.2 con APK `Vape-Pro-v1.4.2.apk` allegato per i tester.
 3. Account Play Console (25 USD) + verifica identità.
 4. Generare chiave upload, attivare Play App Signing, produrre AAB.
 5. Privacy policy online + Data safety + classificazione contenuti.
