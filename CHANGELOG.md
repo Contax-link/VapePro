@@ -1,0 +1,46 @@
+# Changelog — Vape Pro
+
+Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
+
+## [1.3.3] — 2026-12-27
+- Footer: "Powered by Fabio Matacena e Fabio De Leo" a sinistra e versione
+  software a destra (letta da versionName, si aggiorna da sola).
+
+## [1.3.2] — 2026-12-27
+- Nome app accorciato in **Vape Pro** (via "Calcolatore" dal nome).
+- Sottotitolo header "Liquido e coil", titoli sezioni ripuliti.
+
+## [1.3.1] — 2026-12-27
+- Tasto **Calcolatrice svapo** a tema: operazioni, %, parentesi, cronologia,
+  "Usa risultato nel liquido" e "Copia risultato".
+
+## [1.3.0] — 2026-12-27
+- Nuova scheda **Strumenti**: miscelazione a peso (grammi), longfill/shot,
+  diluizione nicotina, calcolatore batteria con controllo CDR,
+  convertitore filo AWG ↔ mm con tabella.
+
+## [1.2.2] — 2026-12-27
+- Corretti font/altezza righe delle tendine: testi interi, niente tagli.
+
+## [1.2.1] — 2026-12-27
+- Tendine colorate per categoria (materiali coil per famiglia/modo, tipo
+  filo, AWG, numero coil) con legenda colori.
+
+## [1.2.0] — 2026-12-27
+- Coil: 18 materiali con resistività e TCR, tipi di filo singolo,
+  parallelo, twisted, Clapton, ribbon.
+- Liquido: sezione nicotina chiarissima con esempio guidato.
+
+## [1.1.1] — 2026-12-27
+- Aggiustati font e formato schede: niente testo fuori schermo.
+
+## [1.1.0] — 2026-12-27
+- Nome **VAPE PRO**, calcolatore coil completo con diagramma, liquido fino
+  a 3 aromi con boccetta a livelli, schede Liquido | Coil | Ohm | Ricette.
+
+## [1.0.1] — 2026-12-27
+- Header pulito, rimosso slogan.
+
+## [1.0.0] — 2026-12-27
+- Prima versione: calcolatore liquido/nicotina, coil/legge di Ohm, ricette
+  salvate in locale. Offline, senza pubblicità, senza cloud, nessun permesso.

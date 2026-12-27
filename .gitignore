@@ -1,0 +1,34 @@
+# Build output
+build/
+build-aab/
+out/
+*.apk
+*.aab
+*.idsig
+*.dex
+*.class
+
+# Chiavi e segreti — MAI nel repository
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+key.properties
+local.properties
+.env
+.env.*
+
+# Android / IDE
+.gradle/
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
