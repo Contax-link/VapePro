@@ -10,14 +10,15 @@ telefono.
 senza nessun permesso** — nemmeno internet. Design, testi e illustrazioni
 originali.
 
-- **Versione:** 1.3.4 (versionCode 12)
+- **Versione:** 1.4.0 (versionCode 13)
 - **Package:** `it.fabiomatacena.vapepro`
 - **Android:** 8.0+ (minSdk 26, targetSdk 34)
 - **Powered by Fabio Matacena e Fabio De Leo**
 
 ## Funzioni
 
-Schede: **Liquido | Coil | Ohm | Strumenti | Ricette**, più tasto
+Schede: **Liquido | Coil | Ohm | Strumenti | Ricette | Diario | Matura |
+Inventario**, più tasto
 **Calcolatrice svapo** in alto.
 
 ### 💧 Liquido
@@ -65,13 +66,28 @@ Schede: **Liquido | Coil | Ohm | Strumenti | Ricette**, più tasto
 - Salva, riapri ed elimina ricette in locale (solo sul telefono).
   Compatibili con le versioni precedenti.
 
+### 📈 Diario svapo e risparmio
+- Data inizio senza sigarette, sigarette/giorno di prima, costo pacchetto,
+  ml/giorno, spesa svapo e data ultimo cambio coil: giorni senza fumo,
+  sigarette evitate, risparmio stimato e giorni dal cambio coil.
+
+### ⏳ Maturazione liquidi
+- Timer in-app (niente notifiche): nome, data miscelazione, tipo aroma con
+  giorni consigliati (fruttato 3, dessert 10, cremoso 14, tabaccoso 21),
+  data pronta, conto alla rovescia all'apertura, segna assaggiato.
+
+### 📦 Inventario aromi e basi
+- Aromi, basi, PG/VG, filo, cotone, coil pronte: quantità, soglia avviso,
+  scadenza facoltativa, +/- rapido, elenco colorato per tipo.
+
 > I valori coil sono teorici e alcune approssimazioni (twisted, Clapton,
 > gocce, autonomia batteria) sono dichiarate in app: misurare sempre la
 > coil finita prima di svapare. La nicotina è tossica: maneggiare con cura.
 
 ## Installazione (APK)
 
-Scarica l'APK dalle Release del repository (quando pubblicate) oppure
+Scarica l'APK `Vape-Pro-vX.Y.Z.apk` (nome sempre con la versione, es.
+`Vape-Pro-v1.4.0.apk`) dalle Release del repository (quando pubblicate) oppure
 compilalo (sotto), poi aprilo sul telefono. Installando sopra una versione
 precedente le ricette restano. Fuori dal Play Store, Android/Play Protect
 può mostrare un avviso per le app installate manualmente.
@@ -113,4 +129,4 @@ licenza spetta a Fabio prima della pubblicazione del repository.
 
 ## Autori
 
-**Powered by Fabio Matacena e Fabio De Leo** · v1.3.4
+**Powered by Fabio Matacena e Fabio De Leo** · v1.4.0

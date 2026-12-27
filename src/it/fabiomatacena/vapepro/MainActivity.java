@@ -53,8 +53,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "ricette";
     private static final String KEY = "lista";
 
-    private final LinearLayout[] sections = new LinearLayout[5];
-    private final Button[] tabBtns = new Button[5];
+    private final LinearLayout[] sections = new LinearLayout[8];
+    private final Button[] tabBtns = new Button[8];
     private int currentTab = 0;
 
     // Liquido
@@ -94,6 +94,16 @@ public class MainActivity extends Activity {
 
     private LinearLayout recipesBox;
 
+    // Diario / Maturazione / Inventario (v1.4.0, tutto locale)
+    private EditText diaryStart, diaryCigs, diaryPack, diaryMl, diarySpend, diaryCoil;
+    private TextView diaryResult;
+    private EditText steepName, steepDate, steepDaysF;
+    private Spinner steepType;
+    private LinearLayout steepBox;
+    private EditText invName, invQty, invThreshold, invExpiry;
+    private Spinner invType;
+    private LinearLayout invBox;
+
     // Calcolatrice svapo (cronologia solo in sessione)
     private String calcExpr = "";
     private boolean calcJustEvaluated = false;
@@ -126,8 +136,15 @@ public class MainActivity extends Activity {
         tabs.setLayoutParams(tabsLp);
         // Solo testo, una riga: con emoji + maiuscole automatiche le schede
         // strette andavano a capo e il testo veniva tagliato in basso.
-        String[] names = {"Liquido", "Coil", "Ohm", "Strumenti", "Ricette"};
-        for (int i = 0; i < 5; i++) {
+        String[] names = {"Liquido", "Coil", "Ohm", "Strumenti",
+                "Ricette", "Diario", "Matura", "Inventario"};
+        LinearLayout tabs2 = new LinearLayout(this);
+        tabs2.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams tabs2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tabs2Lp.topMargin = dp(6);
+        tabs2.setLayoutParams(tabs2Lp);
+        for (int i = 0; i < 8; i++) {
             final int idx = i;
             Button b = new Button(this);
             b.setText(names[i]);
@@ -145,19 +162,23 @@ public class MainActivity extends Activity {
             b.setPadding(dp(1), dp(12), dp(1), dp(12));
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
                     0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) blp.leftMargin = dp(3);
+            if (i % 4 > 0) blp.leftMargin = dp(3);
             b.setLayoutParams(blp);
             b.setOnClickListener(v -> showSection(idx));
             tabBtns[i] = b;
-            tabs.addView(b);
+            (i < 4 ? tabs : tabs2).addView(b);
         }
         root.addView(tabs);
+        root.addView(tabs2);
 
         sections[0] = buildLiquidSection(root);
         sections[1] = buildCoilSection(root);
         sections[2] = buildOhmSection(root);
         sections[3] = buildToolsSection(root);
         sections[4] = buildRecipesSection(root);
+        sections[5] = buildDiarySection(root);
+        sections[6] = buildSteepSection(root);
+        sections[7] = buildInventorySection(root);
 
         // Footer: Powered by a sinistra, versione software a destra
         // (letta da versionName, si aggiorna da sola a ogni release).
@@ -174,7 +195,7 @@ public class MainActivity extends Activity {
         footer.setIncludeFontPadding(true);
         footerRow.addView(footer, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        String versionName = "1.3.4";
+        String versionName = "1.4.0";
         try {
             String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
             if (vn != null && !vn.isEmpty()) versionName = vn;
@@ -199,7 +220,10 @@ public class MainActivity extends Activity {
 
     private void showSection(int idx) {
         currentTab = idx;
-        for (int i = 0; i < 5; i++) {
+        if (idx == 5) calculateDiary();
+        if (idx == 6) refreshSteep();
+        if (idx == 7) refreshInventory();
+        for (int i = 0; i < 8; i++) {
             sections[i].setVisibility(i == idx ? View.VISIBLE : View.GONE);
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(12));
@@ -673,6 +697,289 @@ public class MainActivity extends Activity {
             sb.append(String.format(Locale.ITALIAN, "%3d    %.3f\n", awg, Calc.awgToMm(awg)));
         }
         return sb.toString().trim();
+    }
+
+
+    // ---------------- Diario svapo e risparmio ----------------
+    private String todayStr() {
+        return Calc.formatDate(java.time.LocalDate.now().toEpochDay());
+    }
+    private LinearLayout buildDiarySection(LinearLayout root) {
+        LinearLayout s = card(root, "📈  Diario svapo e risparmio");
+        s.addView(text("Tutto salvato solo su questo telefono.", 13, MUTED, false));
+        SharedPreferences p = getSharedPreferences("diario", MODE_PRIVATE);
+        diaryStart = textField(s, "Data inizio senza sigarette (GG/MM/AAAA)",
+                p.getString("start", todayStr()));
+        diaryCigs = field(s, "Sigarette al giorno che fumavi prima", p.getString("cigs", "20"));
+        diaryPack = field(s, "Costo pacchetto (€, 20 sigarette)", p.getString("pack", "6"));
+        diaryMl = field(s, "Liquido svapato al giorno (ml)", p.getString("ml", "5"));
+        diarySpend = field(s, "Spesa svapo totale finora (€)", p.getString("spend", "0"));
+        diaryCoil = textField(s, "Data ultimo cambio coil (GG/MM/AAAA)",
+                p.getString("coil", todayStr()));
+        Button calc = button(s, "SALVA E CALCOLA RISPARMIO");
+        calc.setOnClickListener(v -> calculateDiary());
+        Button coilBtn = button(s, "🔧  COIL CAMBIATA OGGI");
+        coilBtn.setOnClickListener(v -> { diaryCoil.setText(todayStr()); calculateDiary(); });
+        diaryResult = result(s);
+        return s;
+    }
+    private void calculateDiary() {
+        if (diaryResult == null) return;
+        getSharedPreferences("diario", MODE_PRIVATE).edit()
+                .putString("start", diaryStart.getText().toString())
+                .putString("cigs", diaryCigs.getText().toString())
+                .putString("pack", diaryPack.getText().toString())
+                .putString("ml", diaryMl.getText().toString())
+                .putString("spend", diarySpend.getText().toString())
+                .putString("coil", diaryCoil.getText().toString()).apply();
+        long start = Calc.parseDate(diaryStart.getText().toString());
+        long coil = Calc.parseDate(diaryCoil.getText().toString());
+        long today = java.time.LocalDate.now().toEpochDay();
+        if (start == Long.MIN_VALUE) {
+            diaryResult.setText("⚠️ Data inizio non valida: usa GG/MM/AAAA, es. 27/12/2026.");
+            return;
+        }
+        Calc.Diary d = Calc.diary(today - start, num(diaryCigs), num(diaryPack),
+                num(diaryMl), num(diarySpend));
+        if (d.error != null) { diaryResult.setText("⚠️ " + d.error); return; }
+        String coilTxt = coil == Long.MIN_VALUE
+                ? "data cambio coil non valida (GG/MM/AAAA)"
+                : (today - coil) + " giorni dall'ultimo cambio coil"
+                  + (today - coil >= 14 ? " — valuta di cambiarla 🔧" : "");
+        diaryResult.setText(String.format(Locale.ITALIAN,
+                "🎉 %d giorni senza sigarette%n🚭 Sigarette evitate: %d%n"
+                + "💶 Avresti speso in sigarette: %.2f €%n💰 Risparmio stimato: %.2f €%n"
+                + "💨 Liquido svapato stimato: %.0f ml%n🔧 %s",
+                d.days, d.avoided, d.cigCost, d.saving, d.mlTotal, coilTxt));
+    }
+
+    // ---------------- Timer maturazione liquidi ----------------
+    private LinearLayout buildSteepSection(LinearLayout root) {
+        LinearLayout s = card(root, "⏳  Maturazione liquidi");
+        s.addView(text("Timer in-app: niente notifiche, apri Vape Pro e vedi "
+                + "subito cosa è pronto. Solo su questo telefono.", 13, MUTED, false));
+        steepName = textField(s, "Nome liquido / ricetta", "");
+        steepDate = textField(s, "Data miscelazione (GG/MM/AAAA)", todayStr());
+        s.addView(label("Tipo aroma (imposta i giorni consigliati)"));
+        steepType = spinner(s, Calc.STEEP_TYPES,
+                new int[]{0xFFFF8A3D, 0xFFFFD54F, 0xFFB388FF, 0xFFFF7A9E, 0xFF5AA9FF});
+        steepDaysF = field(s, "Giorni di maturazione", "3");
+        steepType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> a, View v, int pos, long id) {
+                steepDaysF.setText(String.valueOf(Calc.steepPresetDays(pos)));
+            }
+            @Override public void onNothingSelected(AdapterView<?> a) {}
+        });
+        Button add = button(s, "➕  AGGIUNGI LIQUIDO IN MATURAZIONE");
+        add.setOnClickListener(v -> addSteep());
+        steepBox = new LinearLayout(this);
+        steepBox.setOrientation(LinearLayout.VERTICAL);
+        s.addView(steepBox);
+        refreshSteep();
+        return s;
+    }
+    private JSONArray loadList(String prefs, String key) {
+        try { return new JSONArray(getSharedPreferences(prefs, MODE_PRIVATE).getString(key, "[]")); }
+        catch (Exception e) { return new JSONArray(); }
+    }
+    private void saveList(String prefs, String key, JSONArray arr) {
+        getSharedPreferences(prefs, MODE_PRIVATE).edit().putString(key, arr.toString()).apply();
+    }
+    private void addSteep() {
+        long mix = Calc.parseDate(steepDate.getText().toString());
+        if (mix == Long.MIN_VALUE) {
+            Toast.makeText(this, "Data non valida: usa GG/MM/AAAA.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            JSONArray arr = loadList("maturazione", "lista");
+            JSONObject o = new JSONObject();
+            String n = steepName.getText().toString().trim();
+            o.put("name", n.isEmpty() ? "Liquido" : n);
+            o.put("mix", mix);
+            o.put("days", (int) Math.max(0, Math.round(num(steepDaysF))));
+            o.put("type", Calc.STEEP_TYPES[steepType.getSelectedItemPosition()]);
+            o.put("tasted", false);
+            arr.put(o);
+            saveList("maturazione", "lista", arr);
+            steepName.setText("");
+            refreshSteep();
+            Toast.makeText(this, "Liquido aggiunto in maturazione.", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Salvataggio non riuscito.", Toast.LENGTH_SHORT).show();
+        }
+    }
+    private void refreshSteep() {
+        if (steepBox == null) return;
+        steepBox.removeAllViews();
+        JSONArray arr = loadList("maturazione", "lista");
+        if (arr.length() == 0) {
+            steepBox.addView(text("Nessun liquido in maturazione. Aggiungine uno qui sopra.",
+                    14, MUTED, false));
+            return;
+        }
+        long today = java.time.LocalDate.now().toEpochDay();
+        for (int i = 0; i < arr.length(); i++) {
+            final int idx = i;
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            long mix = o.optLong("mix", today);
+            int days = o.optInt("days", 7);
+            long rem = Calc.steepRemaining(mix, days, today);
+            boolean tasted = o.optBoolean("tasted", false);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
+            String state = tasted ? "✅ Assaggiato / pronto"
+                    : rem > 0 ? "⏳ In maturazione: mancano " + rem + (rem == 1 ? " giorno" : " giorni")
+                    : "🎉 Pronto da assaggiare!";
+            row.addView(text(o.optString("name", "Liquido") + "  ·  " + o.optString("type", ""),
+                    17, TEXT, true));
+            row.addView(text("Miscelato " + Calc.formatDate(mix) + " · pronto il "
+                    + Calc.formatDate(mix + days) + " (" + days + " giorni)\n" + state,
+                    13, rem > 0 && !tasted ? MUTED : ACCENT, false));
+            LinearLayout buttons = new LinearLayout(this);
+            Button taste = smallButton(tasted ? "Non assaggiato" : "Segna assaggiato");
+            taste.setOnClickListener(v -> {
+                try {
+                    JSONArray a = loadList("maturazione", "lista");
+                    JSONObject oo = a.optJSONObject(idx);
+                    if (oo != null) oo.put("tasted", !oo.optBoolean("tasted", false));
+                    saveList("maturazione", "lista", a);
+                    refreshSteep();
+                } catch (Exception ignored) {}
+            });
+            Button delete = smallButton("Elimina");
+            delete.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Eliminare il liquido?")
+                    .setMessage("“" + o.optString("name", "Liquido") + "” verrà cancellato.")
+                    .setPositiveButton("Elimina", (d, w) -> {
+                        JSONArray a = loadList("maturazione", "lista");
+                        a.remove(idx);
+                        saveList("maturazione", "lista", a);
+                        refreshSteep();
+                    })
+                    .setNegativeButton("Annulla", null).show());
+            buttons.addView(taste);
+            buttons.addView(delete);
+            row.addView(buttons);
+            steepBox.addView(row);
+        }
+    }
+
+    // ---------------- Inventario aromi e basi ----------------
+    private static final String[] INV_TYPES = {"Aroma", "Base nicotina", "PG", "VG",
+            "Filo", "Cotone", "Coil pronta", "Altro"};
+    private static final int[] INV_COLORS = {0xFFFF7A9E, 0xFFFFB454, 0xFF5AA9FF, 0xFF35D0BA,
+            0xFFFFD54F, 0xFFF2F5F8, 0xFF69D98C, 0xFFB388FF};
+    private LinearLayout buildInventorySection(LinearLayout root) {
+        LinearLayout s = card(root, "📦  Inventario aromi e basi");
+        s.addView(text("Solo su questo telefono. Avviso quando scendi sotto soglia.",
+                13, MUTED, false));
+        invName = textField(s, "Nome articolo", "");
+        s.addView(label("Tipo"));
+        invType = spinner(s, INV_TYPES, INV_COLORS);
+        invQty = field(s, "Quantità (ml per liquidi, pezzi per il resto)", "0");
+        invThreshold = field(s, "Soglia avviso (0 = nessun avviso)", "0");
+        invExpiry = textField(s, "Scadenza facoltativa (GG/MM/AAAA)", "");
+        Button add = button(s, "➕  AGGIUNGI ALL'INVENTARIO");
+        add.setOnClickListener(v -> addInventory());
+        invBox = new LinearLayout(this);
+        invBox.setOrientation(LinearLayout.VERTICAL);
+        s.addView(invBox);
+        refreshInventory();
+        return s;
+    }
+    private void addInventory() {
+        try {
+            JSONArray arr = loadList("inventario", "lista");
+            JSONObject o = new JSONObject();
+            String n = invName.getText().toString().trim();
+            o.put("name", n.isEmpty() ? "Articolo" : n);
+            o.put("type", invType.getSelectedItemPosition());
+            o.put("qty", num(invQty));
+            o.put("threshold", num(invThreshold));
+            o.put("expiry", invExpiry.getText().toString().trim());
+            arr.put(o);
+            saveList("inventario", "lista", arr);
+            invName.setText(""); invQty.setText("0"); invThreshold.setText("0"); invExpiry.setText("");
+            refreshInventory();
+            Toast.makeText(this, "Articolo aggiunto all'inventario.", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "Salvataggio non riuscito.", Toast.LENGTH_SHORT).show();
+        }
+    }
+    private void changeInventoryQty(int idx, double delta) {
+        try {
+            JSONArray a = loadList("inventario", "lista");
+            JSONObject o = a.optJSONObject(idx);
+            if (o == null) return;
+            o.put("qty", Math.max(0, o.optDouble("qty", 0) + delta));
+            saveList("inventario", "lista", a);
+            refreshInventory();
+        } catch (Exception ignored) {}
+    }
+    private void refreshInventory() {
+        if (invBox == null) return;
+        invBox.removeAllViews();
+        JSONArray arr = loadList("inventario", "lista");
+        if (arr.length() == 0) {
+            invBox.addView(text("Inventario vuoto. Aggiungi aromi, basi, filo, cotone…",
+                    14, MUTED, false));
+            return;
+        }
+        long today = java.time.LocalDate.now().toEpochDay();
+        for (int i = 0; i < arr.length(); i++) {
+            final int idx = i;
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            int type = Math.max(0, Math.min(INV_TYPES.length - 1, o.optInt("type", 7)));
+            double qty = o.optDouble("qty", 0), thr = o.optDouble("threshold", 0);
+            boolean low = Calc.inventoryLow(qty, thr);
+            String unit = type <= 3 ? "ml" : "pz";
+            String expiry = o.optString("expiry", "");
+            long exp = Calc.parseDate(expiry);
+            String expTxt = expiry.isEmpty() ? ""
+                    : exp == Long.MIN_VALUE ? " · scadenza: " + expiry
+                    : exp < today ? " · ⚠️ SCADUTO il " + expiry
+                    : " · scade il " + expiry;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(10), 0, dp(10));
+            TextView title = text("", 17, TEXT, true);
+            title.setText(coloredRow(o.optString("name", "Articolo"),
+                    INV_TYPES[type], INV_COLORS[type]));
+            row.addView(title);
+            row.addView(text(String.format(Locale.ITALIAN, "Quantità: %.1f %s%s%s",
+                    qty, unit, low ? "  ⚠️ SOTTO SOGLIA (" + thr + " " + unit + ") — ricompra!"
+                            : "", expTxt),
+                    13, low ? AMBER : MUTED, low));
+            LinearLayout buttons = new LinearLayout(this);
+            double step = type <= 3 ? 10 : 1;
+            Button minus = smallButton("-" + (int) step);
+            minus.setOnClickListener(v -> changeInventoryQty(idx, -step));
+            Button minus1 = smallButton("-1");
+            minus1.setOnClickListener(v -> changeInventoryQty(idx, -1));
+            Button plus1 = smallButton("+1");
+            plus1.setOnClickListener(v -> changeInventoryQty(idx, 1));
+            Button plus = smallButton("+" + (int) step);
+            plus.setOnClickListener(v -> changeInventoryQty(idx, step));
+            Button delete = smallButton("Elimina");
+            delete.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Eliminare l'articolo?")
+                    .setMessage("“" + o.optString("name", "Articolo") + "” verrà cancellato.")
+                    .setPositiveButton("Elimina", (d, w) -> {
+                        JSONArray a = loadList("inventario", "lista");
+                        a.remove(idx);
+                        saveList("inventario", "lista", a);
+                        refreshInventory();
+                    })
+                    .setNegativeButton("Annulla", null).show());
+            buttons.addView(minus); buttons.addView(minus1);
+            buttons.addView(plus1); buttons.addView(plus); buttons.addView(delete);
+            row.addView(buttons);
+            invBox.addView(row);
+        }
     }
 
     // ---------------- Ricette ----------------

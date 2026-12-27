@@ -3,7 +3,7 @@
 **Nome app (max 30 caratteri):** Vape Pro
 
 **Descrizione breve (max 80 caratteri):**
-Calcolatori liquidi, coil, Ohm e batteria. Offline, senza pubblicità.
+Liquidi, coil, diario risparmio e maturazione. Offline, senza pubblicità.
 
 **Categoria suggerita:** Strumenti
 **Tag:** calcolatore, svapo, coil, liquidi
@@ -34,6 +34,15 @@ STRUMENTI — Miscelazione a peso, longfill/shot, diluizione nicotina,
 convertitore AWG/mm e calcolatrice a tema svapo.
 
 RICETTE — Salva le tue ricette sul telefono e riaprile quando vuoi.
+
+DIARIO E RISPARMIO — Giorni senza sigarette, sigarette evitate, quanto
+hai risparmiato e quando hai cambiato la coil l'ultima volta.
+
+MATURAZIONE — Timer per i liquidi in maturazione con giorni consigliati
+per tipo di aroma e data in cui saranno pronti.
+
+INVENTARIO — Aromi, basi, PG/VG, filo e cotone con avviso quando stanno
+per finire.
 
 Nessun permesso richiesto, nessun dato raccolto: le ricette restano solo
 sul tuo telefono.

@@ -2,9 +2,18 @@
 
 Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
 
-## [1.3.4] — 2026-12-27
+## [1.4.0] — 2026-12-27
+- Nuove schede **Diario** (giorni senza sigarette, sigarette evitate,
+  risparmio stimato, cambio coil), **Matura** (timer maturazione liquidi
+  in-app, preset per tipo aroma, data pronta) e **Inventario** (aromi,
+  basi, filo, cotone con soglia avviso e +/- rapido). Tutto locale,
+  offline, nessun permesso.
 - Rinominata ovunque in **Vape Pro**, anche nel pacchetto interno
-  (`it.fabiomatacena.vapepro`). App ancora in fase di test.
+  (`it.fabiomatacena.vapepro`); APK sempre con versione nel nome
+  (`Vape-Pro-v1.4.0.apk`).
+
+## [1.3.4] — 2026-12-27
+- Passaggio interno di rinomina, confluito nella 1.4.0.
 
 ## [1.3.3] — 2026-12-27
 - Footer: "Powered by Fabio Matacena e Fabio De Leo" a sinistra e versione

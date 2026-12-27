@@ -419,4 +419,50 @@ public final class Calc {
         if (!digit) throw new IllegalArgumentException("Espressione non valida.");
         return Double.parseDouble(e.substring(start, pos[0]));
     }
+
+    // ---------------- Diario / maturazione / inventario (v1.4.0) ----------------
+    public static class Diary {
+        public long days, avoided; public double cigCost, saving, mlTotal; public String error;
+    }
+    /** days = giorni senza sigarette; pack = 20 sigarette. */
+    public static Diary diary(long days, double cigsPerDay, double packCost,
+                              double mlPerDay, double vapeSpend) {
+        Diary d = new Diary();
+        if (days < 0) { d.error = "La data di inizio è nel futuro."; return d; }
+        if (cigsPerDay < 0 || packCost < 0 || mlPerDay < 0 || vapeSpend < 0) {
+            d.error = "I valori non possono essere negativi."; return d;
+        }
+        d.days = days;
+        d.avoided = Math.round(days * cigsPerDay);
+        d.cigCost = d.avoided / 20.0 * packCost;
+        d.saving = d.cigCost - vapeSpend;
+        d.mlTotal = days * mlPerDay;
+        return d;
+    }
+    public static final String[] STEEP_TYPES = {"Fruttato", "Cremoso", "Tabaccoso", "Dessert", "Altro"};
+    public static int steepPresetDays(int type) {
+        switch (type) { case 0: return 3; case 1: return 14; case 2: return 21; case 3: return 10; default: return 7; }
+    }
+    /** Giorni rimanenti: >0 in maturazione, <=0 pronto. */
+    public static long steepRemaining(long mixEpochDay, int steepDays, long todayEpochDay) {
+        return mixEpochDay + steepDays - todayEpochDay;
+    }
+    public static boolean inventoryLow(double qty, double threshold) {
+        return threshold > 0 && qty <= threshold;
+    }
+    /** "27/12/2026" -> epoch day, Long.MIN_VALUE se non valida. */
+    public static long parseDate(String s) {
+        if (s == null) return Long.MIN_VALUE;
+        try {
+            String[] a = s.trim().split("/");
+            if (a.length != 3) return Long.MIN_VALUE;
+            return java.time.LocalDate.of(Integer.parseInt(a[2]), Integer.parseInt(a[1]),
+                    Integer.parseInt(a[0])).toEpochDay();
+        } catch (Exception e) { return Long.MIN_VALUE; }
+    }
+    public static String formatDate(long epochDay) {
+        java.time.LocalDate d = java.time.LocalDate.ofEpochDay(epochDay);
+        return String.format(java.util.Locale.ITALY, "%02d/%02d/%04d",
+                d.getDayOfMonth(), d.getMonthValue(), d.getYear());
+    }
 }

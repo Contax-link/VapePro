@@ -119,6 +119,33 @@ public class TestCalc {
         boolean bad = false;
         try { Calc.evalExpression("(2+3"); } catch (IllegalArgumentException ex) { bad = true; }
         check("calc parentesi mancante gestita", bad);
+
+        // diario: 100 giorni, 20 sig/giorno, pacchetto 6 euro, 5 ml/giorno, spesa svapo 150
+        Calc.Diary di = Calc.diary(100, 20, 6, 5, 150);
+        System.out.printf("diario: evitate %d costo %.2f risparmio %.2f ml %.0f%n",
+                di.avoided, di.cigCost, di.saving, di.mlTotal);
+        check("diario evitate 2000", di.avoided == 2000);
+        check("diario costo sigarette 600", Math.abs(di.cigCost - 600) < 0.01);
+        check("diario risparmio 450", Math.abs(di.saving - 450) < 0.01);
+        check("diario ml totali 500", Math.abs(di.mlTotal - 500) < 0.01);
+        check("diario data futura errore", Calc.diary(-1, 20, 6, 5, 0).error != null);
+        // maturazione preset e date
+        check("preset fruttato 3", Calc.steepPresetDays(0) == 3);
+        check("preset cremoso 14", Calc.steepPresetDays(1) == 14);
+        check("preset tabaccoso 21", Calc.steepPresetDays(2) == 21);
+        check("preset dessert 10", Calc.steepPresetDays(3) == 10);
+        long mix = Calc.parseDate("27/12/2026");
+        check("data valida", mix != Long.MIN_VALUE);
+        check("data pronta cremoso 10/01/2027", Calc.formatDate(mix + 14).equals("10/01/2027"));
+        check("maturazione restano 14", Calc.steepRemaining(mix, 14, mix) == 14);
+        check("maturazione pronto a scadenza", Calc.steepRemaining(mix, 14, mix + 14) == 0);
+        check("data non valida", Calc.parseDate("31/02/2026") == Long.MIN_VALUE);
+        check("data formato errato", Calc.parseDate("2026-12-27") == Long.MIN_VALUE);
+        // inventario soglie
+        check("inventario sotto soglia", Calc.inventoryLow(5, 10));
+        check("inventario a soglia avvisa", Calc.inventoryLow(10, 10));
+        check("inventario sopra soglia ok", !Calc.inventoryLow(11, 10));
+        check("inventario soglia zero nessun avviso", !Calc.inventoryLow(0, 0));
         System.out.println("TUTTI I TEST SUPERATI");
     }
 }
