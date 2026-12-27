@@ -146,6 +146,27 @@ public class TestCalc {
         check("inventario a soglia avvisa", Calc.inventoryLow(10, 10));
         check("inventario sopra soglia ok", !Calc.inventoryLow(11, 10));
         check("inventario soglia zero nessun avviso", !Calc.inventoryLow(0, 0));
+        // inventario PDF: stato e riga
+        long today = Calc.parseDate("27/12/2026");
+        check("stato OK", Calc.inventoryStatus(50, 10, Calc.parseDate("01/06/2027"), today).equals("OK"));
+        check("stato sotto soglia", Calc.inventoryStatus(5, 10, Long.MIN_VALUE, today).equals("SOTTO SOGLIA"));
+        check("stato scaduto", Calc.inventoryStatus(50, 10, Calc.parseDate("01/12/2026"), today).equals("SCADUTO"));
+        check("stato entrambi", Calc.inventoryStatus(5, 10, Calc.parseDate("01/12/2026"), today).equals("SOTTO SOGLIA + SCADUTO"));
+        String row = Calc.inventoryPdfRow("Fragola", "Aroma", 5, "ml", 10, "01/12/2026",
+                Calc.inventoryStatus(5, 10, Calc.parseDate("01/12/2026"), today));
+        System.out.println("riga PDF: " + row);
+        check("riga PDF completa", row.contains("Fragola") && row.contains("Aroma")
+                && row.contains("5,0 ml") && row.contains("SOTTO SOGLIA + SCADUTO"));
+        check("riga PDF senza scadenza", Calc.inventoryPdfRow("Cotone", "Cotone", 20, "pz", 5, "", "OK")
+                .contains("scadenza -"));
+        // notifiche maturazione: pronto 10/01/2027 ore 9 Italia (+60) = 08:00 UTC
+        long trig = Calc.steepTriggerMillis(mix, 14, 60);
+        check("trigger giorno pronto 9 locale", trig == (mix + 14) * 86400000L + 8L * 3600000L);
+        check("notifica da programmare", Calc.steepShouldNotify(mix, 14, false, trig - 1000, 60));
+        check("niente notifica se assaggiato", !Calc.steepShouldNotify(mix, 14, true, trig - 1000, 60));
+        check("niente notifica se gia pronto", !Calc.steepShouldNotify(mix, 14, false, trig + 1000, 60));
+        check("giorni +1 sposta trigger 24h",
+                Calc.steepTriggerMillis(mix, 15, 60) - trig == 86400000L);
         System.out.println("TUTTI I TEST SUPERATI");
     }
 }

@@ -450,6 +450,36 @@ public final class Calc {
     public static boolean inventoryLow(double qty, double threshold) {
         return threshold > 0 && qty <= threshold;
     }
+    /** Stato articolo per elenco/PDF: OK, SOTTO SOGLIA, SCADUTO o entrambi. */
+    public static String inventoryStatus(double qty, double threshold,
+                                         long expiryEpochDay, long todayEpochDay) {
+        boolean low = inventoryLow(qty, threshold);
+        boolean expired = expiryEpochDay != Long.MIN_VALUE && expiryEpochDay < todayEpochDay;
+        if (low && expired) return "SOTTO SOGLIA + SCADUTO";
+        if (expired) return "SCADUTO";
+        if (low) return "SOTTO SOGLIA";
+        return "OK";
+    }
+    /** Riga testuale inventario usata nel PDF (verificabile da desktop). */
+    public static String inventoryPdfRow(String name, String type, double qty, String unit,
+                                         double threshold, String expiry, String status) {
+        return String.format(java.util.Locale.ITALIAN,
+                "%s | %s | %.1f %s | soglia %.1f %s | scadenza %s | %s",
+                name, type, qty, unit, threshold, unit,
+                expiry == null || expiry.isEmpty() ? "-" : expiry, status);
+    }
+    /**
+     * Istante notifica maturazione: giorno pronto alle 9:00 ora locale.
+     * utcOffsetMinutes = scarto locale da UTC (es. Italia invernale +60).
+     */
+    public static long steepTriggerMillis(long mixEpochDay, int steepDays, int utcOffsetMinutes) {
+        long readyDay = mixEpochDay + steepDays;
+        return readyDay * 86400000L + 9L * 3600000L - (long) utcOffsetMinutes * 60000L;
+    }
+    public static boolean steepShouldNotify(long mixEpochDay, int steepDays, boolean tasted,
+                                            long nowMillis, int utcOffsetMinutes) {
+        return !tasted && steepTriggerMillis(mixEpochDay, steepDays, utcOffsetMinutes) > nowMillis;
+    }
     /** "27/12/2026" -> epoch day, Long.MIN_VALUE se non valida. */
     public static long parseDate(String s) {
         if (s == null) return Long.MIN_VALUE;

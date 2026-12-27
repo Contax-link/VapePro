@@ -2,6 +2,16 @@
 
 Tutte le versioni note dell'app. Formato ispirato a Keep a Changelog.
 
+## [1.4.1] — 2026-12-27
+- **Inventario in PDF**: tasto "Esporta PDF inventario" (stampa / salva
+  come PDF, tabella A4 con stato sotto soglia/scaduto) e "Condividi PDF
+  inventario", senza permessi storage.
+- **Notifiche maturazione**: avviso verso le 9 del giorno pronto (allarme
+  inesatto, orario approssimativo), tasto "Attiva notifiche" con richiesta
+  permesso in app, riprogrammazione dopo riavvio e al cambio giorni,
+  cancellazione se assaggi/elimini. Permessi ora: `POST_NOTIFICATIONS` e
+  `RECEIVE_BOOT_COMPLETED` (niente internet/storage/posizione).
+
 ## [1.4.0] — 2026-12-27
 - Nuove schede **Diario** (giorni senza sigarette, sigarette evitate,
   risparmio stimato, cambio coil), **Matura** (timer maturazione liquidi

@@ -9,14 +9,19 @@ Vape Pro è un'applicazione di calcolatori per liquidi e coil da svapo.
 
 **L'app non raccoglie, non trasmette e non condivide alcun dato personale.**
 Non richiede account, non contiene pubblicità né strumenti di analisi
-(analytics) e non richiede alcun permesso Android, nemmeno l'accesso a
-internet. L'app funziona completamente offline.
+(analytics) e non ha accesso a internet: funziona completamente offline.
+Richiede solo due permessi Android: `POST_NOTIFICATIONS`, per avvisare
+quando un liquido in maturazione è pronto (chiesto in app, revocabile da
+Impostazioni), e `RECEIVE_BOOT_COMPLETED`, per riprogrammare quell'avviso
+dopo un riavvio del telefono. Le notifiche sono generate in locale.
 
 ## Dati salvati sul dispositivo
 
-Le ricette che l'utente sceglie di salvare restano **solo sul suo
-telefono**, nella memoria privata dell'app. Non vengono inviate a server
-né a terzi. Disinstallando l'app, le ricette vengono eliminate.
+Ricette, diario, maturazioni e inventario che l'utente sceglie di
+salvare restano **solo sul suo telefono**, nella memoria privata dell'app.
+Non vengono inviati a server né a terzi. Il PDF inventario viene generato
+sul dispositivo e condiviso/stampato solo su azione dell'utente.
+Disinstallando l'app, i dati vengono eliminati.
 
 ## Terze parti
 

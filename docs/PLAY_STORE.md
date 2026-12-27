@@ -16,7 +16,8 @@ Nota preparata il 27/12/2026. Nessuna chiave o segreto in questo repository.
    finale, tu firmi con una chiave di upload.
 3. **Privacy policy** pubblica (URL raggiungibile): bozza in
    `docs/PRIVACY_POLICY.md`, da pubblicare es. su GitHub Pages o sito.
-   L'app non raccoglie dati e non ha permessi, ma Play la richiede comunque
+   L'app non raccoglie dati; permessi solo `POST_NOTIFICATIONS` e
+   `RECEIVE_BOOT_COMPLETED` per gli avvisi di maturazione. Play richiede comunque
    e va compilata la sezione **Sicurezza dei dati** (Data safety).
 
 ## Cosa manca tecnicamente
@@ -57,7 +58,7 @@ Play prima di pagare/annunciare.
 ## Passi consigliati
 
 1. Repository GitHub (pubblica o privata: decide Fabio) con questo codice.
-2. Release GitHub v1.4.0 con APK `Vape-Pro-v1.4.0.apk` allegato per i tester.
+2. Release GitHub v1.4.1 con APK `Vape-Pro-v1.4.1.apk` allegato per i tester.
 3. Account Play Console (25 USD) + verifica identità.
 4. Generare chiave upload, attivare Play App Signing, produrre AAB.
 5. Privacy policy online + Data safety + classificazione contenuti.

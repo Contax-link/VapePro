@@ -7,10 +7,12 @@ di Ohm, batteria e strumenti**, in italiano, con ricette salvate sul
 telefono.
 
 **Offline, senza pubblicità, senza cloud, senza account, senza analytics e
-senza nessun permesso** — nemmeno internet. Design, testi e illustrazioni
-originali.
+senza internet.** Permessi Android richiesti, solo questi due:
+`POST_NOTIFICATIONS` (avviso quando un liquido è pronto, chiesto in app) e
+`RECEIVE_BOOT_COMPLETED` (riprogrammare l'avviso dopo un riavvio del
+telefono). Design, testi e illustrazioni originali.
 
-- **Versione:** 1.4.0 (versionCode 13)
+- **Versione:** 1.4.1 (versionCode 14)
 - **Package:** `it.fabiomatacena.vapepro`
 - **Android:** 8.0+ (minSdk 26, targetSdk 34)
 - **Powered by Fabio Matacena e Fabio De Leo**
@@ -72,13 +74,18 @@ Inventario**, più tasto
   sigarette evitate, risparmio stimato e giorni dal cambio coil.
 
 ### ⏳ Maturazione liquidi
-- Timer in-app (niente notifiche): nome, data miscelazione, tipo aroma con
-  giorni consigliati (fruttato 3, dessert 10, cremoso 14, tabaccoso 21),
-  data pronta, conto alla rovescia all'apertura, segna assaggiato.
+- Nome, data miscelazione, tipo aroma con giorni consigliati (fruttato 3,
+  dessert 10, cremoso 14, tabaccoso 21), data pronta, conto alla rovescia,
+  segna assaggiato, giorni ±1. **Notifica** verso le 9 del giorno pronto
+  (allarme inesatto, orario approssimativo; tasto "Attiva notifiche" in app,
+  riprogrammata dopo riavvio, cancellata se assaggi/elimini).
 
 ### 📦 Inventario aromi e basi
 - Aromi, basi, PG/VG, filo, cotone, coil pronte: quantità, soglia avviso,
   scadenza facoltativa, +/- rapido, elenco colorato per tipo.
+- **Esporta PDF inventario**: tabella A4 (nome/tipo/quantità/soglia/
+  scadenza/stato) da stampare, salvare come PDF o condividere, per il
+  cartaceo. Nessun permesso storage.
 
 > I valori coil sono teorici e alcune approssimazioni (twisted, Clapton,
 > gocce, autonomia batteria) sono dichiarate in app: misurare sempre la
@@ -87,7 +94,7 @@ Inventario**, più tasto
 ## Installazione (APK)
 
 Scarica l'APK `Vape-Pro-vX.Y.Z.apk` (nome sempre con la versione, es.
-`Vape-Pro-v1.4.0.apk`) dalle Release del repository (quando pubblicate) oppure
+`Vape-Pro-v1.4.1.apk`) dalle Release del repository (quando pubblicate) oppure
 compilalo (sotto), poi aprilo sul telefono. Installando sopra una versione
 precedente le ricette restano. Fuori dal Play Store, Android/Play Protect
 può mostrare un avviso per le app installate manualmente.
@@ -112,7 +119,7 @@ Test dei calcoli: `test/TestCalc.java`.
 ## Struttura
 
 ```
-src/            sorgente Java (MainActivity, Calc)
+src/            sorgente Java (MainActivity, Calc, SteepReceiver, PdfShareProvider)
 res/            risorse Android e icone
 tools/          generazione icona
 test/           test desktop dei calcoli
@@ -129,4 +136,4 @@ licenza spetta a Fabio prima della pubblicazione del repository.
 
 ## Autori
 
-**Powered by Fabio Matacena e Fabio De Leo** · v1.4.0
+**Powered by Fabio Matacena e Fabio De Leo** · v1.4.1

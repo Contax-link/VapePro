@@ -39,13 +39,15 @@ DIARIO E RISPARMIO — Giorni senza sigarette, sigarette evitate, quanto
 hai risparmiato e quando hai cambiato la coil l'ultima volta.
 
 MATURAZIONE — Timer per i liquidi in maturazione con giorni consigliati
-per tipo di aroma e data in cui saranno pronti.
+per tipo di aroma, data in cui saranno pronti e notifica quando sono
+pronti.
 
 INVENTARIO — Aromi, basi, PG/VG, filo e cotone con avviso quando stanno
-per finire.
+per finire, più esportazione PDF da stampare o condividere.
 
-Nessun permesso richiesto, nessun dato raccolto: le ricette restano solo
-sul tuo telefono.
+Nessun dato raccolto e niente internet: ricette, diario e inventario
+restano solo sul tuo telefono. Permessi solo per le notifiche di
+maturazione e la loro riprogrammazione dopo un riavvio.
 
 Avvertenze: valori teorici, misurare sempre la coil finita. La nicotina è
 tossica. App riservata ai maggiorenni. Vape Pro non vende prodotti del

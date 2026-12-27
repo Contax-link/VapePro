@@ -5,7 +5,18 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.pdf.PdfDocument;
+import android.net.Uri;
+import android.os.Build;
+import android.os.CancellationSignal;
+import android.os.ParcelFileDescriptor;
+import android.print.PageRange;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintDocumentInfo;
+import android.print.PrintManager;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -37,9 +48,12 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.Locale;
 
-/** Vape Pro: design e illustrazioni originali, offline, nessun permesso. */
+/** Vape Pro: offline; permessi solo notifiche maturazione e avvio. */
 public class MainActivity extends Activity {
     private static final int BG = Color.parseColor("#0B0F14");
     private static final int CARD = Color.parseColor("#161E27");
@@ -98,6 +112,7 @@ public class MainActivity extends Activity {
     private EditText diaryStart, diaryCigs, diaryPack, diaryMl, diarySpend, diaryCoil;
     private TextView diaryResult;
     private EditText steepName, steepDate, steepDaysF;
+    private TextView notifStatus;
     private Spinner steepType;
     private LinearLayout steepBox;
     private EditText invName, invQty, invThreshold, invExpiry;
@@ -195,12 +210,7 @@ public class MainActivity extends Activity {
         footer.setIncludeFontPadding(true);
         footerRow.addView(footer, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        String versionName = "1.4.0";
-        try {
-            String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            if (vn != null && !vn.isEmpty()) versionName = vn;
-        } catch (Exception ignored) {
-        }
+        String versionName = appVersion();
         TextView version = text("v" + versionName, 9, MUTED, false);
         version.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         version.setSingleLine(true);
@@ -211,11 +221,22 @@ public class MainActivity extends Activity {
         root.addView(footerRow);
 
         setContentView(scroll);
+        SteepReceiver.ensureChannel(this);
+        SteepReceiver.scheduleAll(this);
         showSection(0);
         calculateLiquid();
         calculateBuild();
         calculateOhm();
         calculateTools();
+    }
+
+    private String appVersion() {
+        try {
+            String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            if (vn != null && !vn.isEmpty()) return vn;
+        } catch (Exception ignored) {
+        }
+        return "1.4.1";
     }
 
     private void showSection(int idx) {
@@ -756,8 +777,14 @@ public class MainActivity extends Activity {
     // ---------------- Timer maturazione liquidi ----------------
     private LinearLayout buildSteepSection(LinearLayout root) {
         LinearLayout s = card(root, "⏳  Maturazione liquidi");
-        s.addView(text("Timer in-app: niente notifiche, apri Vape Pro e vedi "
-                + "subito cosa è pronto. Solo su questo telefono.", 13, MUTED, false));
+        s.addView(text("Quando un liquido è pronto ricevi una notifica "
+                + "(verso le 9 del giorno pronto, orario approssimativo). "
+                + "Solo su questo telefono, niente cloud.", 13, MUTED, false));
+        Button notifBtn = button(s, "🔔  ATTIVA NOTIFICHE MATURAZIONE");
+        notifBtn.setOnClickListener(v -> requestNotificationPermission());
+        notifStatus = text("", 13, MUTED, false);
+        s.addView(notifStatus);
+        updateNotifStatus();
         steepName = textField(s, "Nome liquido / ricetta", "");
         steepDate = textField(s, "Data miscelazione (GG/MM/AAAA)", todayStr());
         s.addView(label("Tipo aroma (imposta i giorni consigliati)"));
@@ -800,11 +827,16 @@ public class MainActivity extends Activity {
             o.put("days", (int) Math.max(0, Math.round(num(steepDaysF))));
             o.put("type", Calc.STEEP_TYPES[steepType.getSelectedItemPosition()]);
             o.put("tasted", false);
+            o.put("id", (int) (System.currentTimeMillis() & 0x3fffffff) + arr.length() + 1);
             arr.put(o);
             saveList("maturazione", "lista", arr);
+            SteepReceiver.scheduleOne(this, o);
             steepName.setText("");
             refreshSteep();
-            Toast.makeText(this, "Liquido aggiunto in maturazione.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, SteepReceiver.notificationsAllowed(this)
+                    ? "Liquido aggiunto: ti avviso quando è pronto 🔔"
+                    : "Liquido aggiunto. Attiva le notifiche qui sopra per l'avviso.",
+                    Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "Salvataggio non riuscito.", Toast.LENGTH_SHORT).show();
         }
@@ -844,7 +876,12 @@ public class MainActivity extends Activity {
                 try {
                     JSONArray a = loadList("maturazione", "lista");
                     JSONObject oo = a.optJSONObject(idx);
-                    if (oo != null) oo.put("tasted", !oo.optBoolean("tasted", false));
+                    if (oo != null) {
+                        oo.put("tasted", !oo.optBoolean("tasted", false));
+                        if (oo.optBoolean("tasted", false))
+                            SteepReceiver.cancel(this, oo.optInt("id", 0));
+                        else SteepReceiver.scheduleOne(this, oo);
+                    }
                     saveList("maturazione", "lista", a);
                     refreshSteep();
                 } catch (Exception ignored) {}
@@ -855,6 +892,8 @@ public class MainActivity extends Activity {
                     .setMessage("“" + o.optString("name", "Liquido") + "” verrà cancellato.")
                     .setPositiveButton("Elimina", (d, w) -> {
                         JSONArray a = loadList("maturazione", "lista");
+                        JSONObject oo = a.optJSONObject(idx);
+                        if (oo != null) SteepReceiver.cancel(this, oo.optInt("id", 0));
                         a.remove(idx);
                         saveList("maturazione", "lista", a);
                         refreshSteep();
@@ -863,7 +902,67 @@ public class MainActivity extends Activity {
             buttons.addView(taste);
             buttons.addView(delete);
             row.addView(buttons);
+            LinearLayout daysRow = new LinearLayout(this);
+            Button dayMinus = smallButton("Giorni −1");
+            dayMinus.setOnClickListener(v -> changeSteepDays(idx, -1));
+            Button dayPlus = smallButton("Giorni +1");
+            dayPlus.setOnClickListener(v -> changeSteepDays(idx, 1));
+            daysRow.addView(dayMinus);
+            daysRow.addView(dayPlus);
+            row.addView(daysRow);
             steepBox.addView(row);
+        }
+    }
+
+    private void changeSteepDays(int idx, int delta) {
+        try {
+            JSONArray a = loadList("maturazione", "lista");
+            JSONObject oo = a.optJSONObject(idx);
+            if (oo == null) return;
+            oo.put("days", Math.max(0, oo.optInt("days", 7) + delta));
+            saveList("maturazione", "lista", a);
+            SteepReceiver.scheduleOne(this, oo); // riprogramma con nuova data pronta
+            refreshSteep();
+        } catch (Exception ignored) {}
+    }
+    private void updateNotifStatus() {
+        if (notifStatus == null) return;
+        notifStatus.setText(SteepReceiver.notificationsAllowed(this)
+                ? "🔔 Notifiche attive: avviso verso le 9 del giorno pronto."
+                : "🔕 Notifiche non attive: tocca il tasto qui sopra per attivarle.");
+    }
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Notifiche maturazione")
+                    .setMessage("Vape Pro ti avvisa solo quando un liquido è pronto. "
+                            + "Nessuna pubblicità, nessun dato esce dal telefono.")
+                    .setPositiveButton("Attiva", (d, w) -> requestPermissions(
+                            new String[]{"android.permission.POST_NOTIFICATIONS"}, 41))
+                    .setNegativeButton("Non ora", null).show();
+        } else {
+            SteepReceiver.ensureChannel(this);
+            SteepReceiver.scheduleAll(this);
+            updateNotifStatus();
+            Toast.makeText(this, SteepReceiver.notificationsAllowed(this)
+                    ? "Notifiche maturazione attive 🔔"
+                    : "Notifiche bloccate: attivala da Impostazioni Android > App > Vape Pro.",
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,
+            String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 41) {
+            SteepReceiver.ensureChannel(this);
+            SteepReceiver.scheduleAll(this);
+            updateNotifStatus();
+            Toast.makeText(this, SteepReceiver.notificationsAllowed(this)
+                    ? "Notifiche maturazione attive 🔔"
+                    : "Notifiche non attivate: le vedi comunque aprendo l'app.",
+                    Toast.LENGTH_LONG).show();
         }
     }
 
@@ -884,6 +983,10 @@ public class MainActivity extends Activity {
         invExpiry = textField(s, "Scadenza facoltativa (GG/MM/AAAA)", "");
         Button add = button(s, "➕  AGGIUNGI ALL'INVENTARIO");
         add.setOnClickListener(v -> addInventory());
+        Button pdfBtn = button(s, "📄  ESPORTA PDF INVENTARIO (STAMPA / SALVA)");
+        pdfBtn.setOnClickListener(v -> printInventoryPdf());
+        Button shareBtn = button(s, "📤  CONDIVIDI PDF INVENTARIO");
+        shareBtn.setOnClickListener(v -> shareInventoryPdf());
         invBox = new LinearLayout(this);
         invBox.setOrientation(LinearLayout.VERTICAL);
         s.addView(invBox);
@@ -980,6 +1083,150 @@ public class MainActivity extends Activity {
             row.addView(buttons);
             invBox.addView(row);
         }
+    }
+
+
+    // ---------------- PDF inventario (A4, stampa/salvataggio/condivisione) ----------------
+    private static final int PDF_W = 595, PDF_H = 842, PDF_ROWS = 26;
+    private int inventoryPdfPages(JSONArray arr) {
+        return Math.max(1, (arr.length() + PDF_ROWS - 1) / PDF_ROWS);
+    }
+    private void drawInventoryPage(Canvas c, JSONArray arr, int page) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);
+        c.drawRect(0, 0, PDF_W, PDF_H, paint);
+        paint.setColor(Color.BLACK);
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(20);
+        c.drawText("Vape Pro - Inventario", 40, 52, paint);
+        paint.setTypeface(Typeface.DEFAULT);
+        paint.setTextSize(11);
+        c.drawText("Data: " + todayStr() + "   ·   Pagina " + (page + 1) + " di "
+                + inventoryPdfPages(arr), 40, 72, paint);
+        // Intestazione tabella
+        int[] colX = {40, 215, 315, 385, 455, 520};
+        String[] heads = {"Nome", "Tipo", "Quantità", "Soglia", "Scadenza", "Stato"};
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
+        paint.setTextSize(10);
+        float y = 100;
+        for (int i = 0; i < heads.length; i++) c.drawText(heads[i], colX[i], y, paint);
+        paint.setStrokeWidth(1.2f);
+        c.drawLine(40, y + 6, PDF_W - 40, y + 6, paint);
+        paint.setTypeface(Typeface.DEFAULT);
+        long today = java.time.LocalDate.now().toEpochDay();
+        int start = page * PDF_ROWS;
+        int end = Math.min(arr.length(), start + PDF_ROWS);
+        if (arr.length() == 0) {
+            c.drawText("Inventario vuoto.", 40, y + 30, paint);
+        }
+        for (int i = start; i < end; i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            int type = Math.max(0, Math.min(INV_TYPES.length - 1, o.optInt("type", 7)));
+            double qty = o.optDouble("qty", 0), thr = o.optDouble("threshold", 0);
+            String unit = type <= 3 ? "ml" : "pz";
+            String expiry = o.optString("expiry", "");
+            String status = Calc.inventoryStatus(qty, thr, Calc.parseDate(expiry), today);
+            // Riga logica completa (stessa usata nei test desktop)
+            String row = Calc.inventoryPdfRow(o.optString("name", "Articolo"),
+                    INV_TYPES[type], qty, unit, thr, expiry, status);
+            y += 24;
+            paint.setColor("OK".equals(status) ? Color.BLACK : Color.parseColor("#B00020"));
+            String[] cells = {
+                clip(o.optString("name", "Articolo"), 24),
+                clip(INV_TYPES[type], 14),
+                String.format(Locale.ITALIAN, "%.1f %s", qty, unit),
+                String.format(Locale.ITALIAN, "%.1f %s", thr, unit),
+                expiry.isEmpty() ? "-" : expiry,
+                clip(status, 12)};
+            for (int j = 0; j < cells.length; j++) c.drawText(cells[j], colX[j], y, paint);
+            paint.setColor(Color.LTGRAY);
+            paint.setStrokeWidth(0.5f);
+            c.drawLine(40, y + 6, PDF_W - 40, y + 6, paint);
+            paint.setColor(Color.BLACK);
+            if (row.isEmpty()) { /* mai: riga sempre valorizzata */ }
+        }
+        paint.setColor(Color.DKGRAY);
+        paint.setTextSize(9);
+        c.drawText("Powered by Fabio Matacena e Fabio De Leo", 40, PDF_H - 36, paint);
+        String v = "v" + appVersion();
+        c.drawText(v, PDF_W - 40 - paint.measureText(v), PDF_H - 36, paint);
+    }
+    private String clip(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max - 1) + "…";
+    }
+    private File writeInventoryPdfFile() throws IOException {
+        JSONArray arr = loadList("inventario", "lista");
+        PdfDocument doc = new PdfDocument();
+        try {
+            for (int pg = 0; pg < inventoryPdfPages(arr); pg++) {
+                PdfDocument.Page page = doc.startPage(
+                        new PdfDocument.PageInfo.Builder(PDF_W, PDF_H, pg).create());
+                drawInventoryPage(page.getCanvas(), arr, pg);
+                doc.finishPage(page);
+            }
+            File f = new File(getCacheDir(), PdfShareProvider.FILE_NAME);
+            FileOutputStream out = new FileOutputStream(f);
+            doc.writeTo(out);
+            out.close();
+            return f;
+        } finally {
+            doc.close();
+        }
+    }
+    private void shareInventoryPdf() {
+        try {
+            writeInventoryPdfFile();
+            Uri uri = Uri.parse("content://" + PdfShareProvider.AUTHORITY
+                    + "/" + PdfShareProvider.FILE_NAME);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("application/pdf");
+            i.putExtra(Intent.EXTRA_STREAM, uri);
+            i.putExtra(Intent.EXTRA_SUBJECT, "Vape Pro - Inventario " + todayStr());
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, "Condividi PDF inventario"));
+        } catch (Exception e) {
+            Toast.makeText(this, "PDF non riuscito: " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+    private void printInventoryPdf() {
+        final JSONArray arr = loadList("inventario", "lista");
+        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+        if (pm == null) { shareInventoryPdf(); return; }
+        PrintDocumentAdapter adapter = new PrintDocumentAdapter() {
+            @Override public void onLayout(PrintAttributes oldA, PrintAttributes newA,
+                    CancellationSignal signal, LayoutResultCallback cb, android.os.Bundle extras) {
+                if (signal.isCanceled()) { cb.onLayoutCancelled(); return; }
+                cb.onLayoutFinished(new PrintDocumentInfo.Builder("Vape-Pro-Inventario.pdf")
+                        .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                        .setPageCount(inventoryPdfPages(arr)).build(), true);
+            }
+            @Override public void onWrite(PageRange[] pages, ParcelFileDescriptor dest,
+                    CancellationSignal signal, WriteResultCallback cb) {
+                PdfDocument doc = new PdfDocument();
+                try {
+                    for (int pg = 0; pg < inventoryPdfPages(arr); pg++) {
+                        if (signal.isCanceled()) { cb.onWriteCancelled(); return; }
+                        PdfDocument.Page page = doc.startPage(
+                                new PdfDocument.PageInfo.Builder(PDF_W, PDF_H, pg).create());
+                        drawInventoryPage(page.getCanvas(), arr, pg);
+                        doc.finishPage(page);
+                    }
+                    FileOutputStream out = new FileOutputStream(dest.getFileDescriptor());
+                    doc.writeTo(out);
+                    out.flush();
+                    cb.onWriteFinished(new PageRange[]{PageRange.ALL_PAGES});
+                } catch (Exception e) {
+                    cb.onWriteFailed(e.getMessage());
+                } finally {
+                    doc.close();
+                }
+            }
+        };
+        pm.print("Vape Pro - Inventario", adapter,
+                new PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
     }
 
     // ---------------- Ricette ----------------
